@@ -38,21 +38,48 @@ function fit(s, size, kind, max) {
 
 async function latest() {
   if (process.env.FIXTURE) return JSON.parse(await readFile(process.env.FIXTURE, "utf8"));
-  const headers = { "User-Agent": "unfgws-github-profile-card/2.0 (https://github.com/unfgws/unfgws)", Accept: "application/json" };
+
+  const headers = {
+    "User-Agent": "unfgws-github-profile-card/2.1 (https://github.com/unfgws/unfgws)",
+    Accept: "application/json",
+  };
   const root = "https://api.listenbrainz.org/1/user/" + encodeURIComponent(user);
   const nowRes = await fetch(root + "/playing-now", { headers });
+  let playing = null;
   if (nowRes.ok) {
     const nowData = await nowRes.json();
-    const nowTrack = nowData?.payload?.listens?.[0];
-    if (nowTrack) return { track: nowTrack, playing_now: true };
+    playing = nowData?.payload?.listens?.[0] || null;
   } else if (nowRes.status !== 404) {
     throw new Error("ListenBrainz playing-now responded " + nowRes.status);
   }
+
+  // The playing-now response is not guaranteed to include server-side MBID
+  // enrichment. Recent listens do, so find the same recording and borrow its
+  // resolved mapping for artwork.
   await new Promise((resolve) => setTimeout(resolve, 1100));
-  const res = await fetch(root + "/listens?count=1", { headers });
-  if (!res.ok) throw new Error("ListenBrainz responded " + res.status);
+  const res = await fetch(root + "/listens?count=10", { headers });
+  if (!res.ok) throw new Error("ListenBrainz listens responded " + res.status);
   const data = await res.json();
-  return { track: data?.payload?.listens?.[0] || null, playing_now: false };
+  const listens = data?.payload?.listens || [];
+
+  const norm = (value) => String(value || "").normalize("NFKC").trim().toLocaleLowerCase();
+  if (playing) {
+    const liveMeta = playing.track_metadata || {};
+    const match = listens.find((listen) => {
+      const meta = listen.track_metadata || {};
+      return norm(meta.track_name) === norm(liveMeta.track_name) &&
+        norm(meta.artist_name) === norm(liveMeta.artist_name) &&
+        (!liveMeta.release_name || !meta.release_name || norm(meta.release_name) === norm(liveMeta.release_name));
+    });
+    if (match?.track_metadata?.mbid_mapping && !liveMeta.mbid_mapping) {
+      playing.track_metadata = {
+        ...liveMeta,
+        mbid_mapping: match.track_metadata.mbid_mapping,
+      };
+    }
+    return { track: playing, playing_now: true };
+  }
+  return { track: listens[0] || null, playing_now: false };
 }
 
 async function coverData(track) {
@@ -60,19 +87,66 @@ async function coverData(track) {
     const buf = await readFile(process.env.FIXTURE_COVER);
     return "data:image/png;base64," + buf.toString("base64");
   }
-  const mapping = track?.track_metadata?.mbid_mapping;
-  const release = mapping?.caa_release_mbid;
-  const imageId = mapping?.caa_id;
-  if (!release) return null;
-  const url = imageId ? "https://coverartarchive.org/release/" + release + "/" + imageId + "-250.jpg" : "https://coverartarchive.org/release/" + release + "/front-250";
-  try {
-    const res = await fetch(url, { headers: { "User-Agent": "unfgws-github-profile-card/2.0 (https://github.com/unfgws/unfgws)" } });
-    if (!res.ok) { console.log("cover: Cover Art Archive responded " + res.status); return null; }
-    const type = res.headers.get("content-type") || "image/jpeg";
-    const buf = Buffer.from(await res.arrayBuffer());
-    console.log("cover: " + type + ", " + buf.length + " bytes");
-    return "data:" + type + ";base64," + buf.toString("base64");
-  } catch (err) { console.log("cover: " + err.message); return null; }
+
+  const metadata = track?.track_metadata || {};
+  const mapping = metadata.mbid_mapping || {};
+  const info = metadata.additional_info || {};
+
+  // ListenBrainz's resolved mapping is the preferred source. Some listens
+  // only carry a release MBID, so use it as a CAA fallback as well.
+  const release = mapping.caa_release_mbid || mapping.release_mbid ||
+    info.caa_release_mbid || info.release_mbid;
+  const imageId = mapping.caa_id || info.caa_id;
+  const candidates = [];
+
+  // Some clients submit a direct artwork URL. Accept only ordinary image URLs.
+  for (const value of [
+    info.artwork_url, info.cover_art_url, info.album_art_url,
+    mapping.artwork_url, mapping.cover_art_url,
+  ]) {
+    if (typeof value === "string" && /^https:\/\//i.test(value)) candidates.push(value);
+  }
+
+  if (release) {
+    candidates.push(
+      imageId
+        ? "https://coverartarchive.org/release/" + encodeURIComponent(release) + "/" + encodeURIComponent(imageId) + "-250.jpg"
+        : "https://coverartarchive.org/release/" + encodeURIComponent(release) + "/front-250",
+    );
+  }
+
+  // Last fallback: use the release-group CAA mapping when available.
+  const releaseGroup = mapping.release_group_mbid || info.release_group_mbid;
+  if (releaseGroup) {
+    candidates.push("https://coverartarchive.org/release-group/" + encodeURIComponent(releaseGroup) + "/front-250");
+  }
+
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url, {
+        headers: { "User-Agent": "unfgws-github-profile-card/2.1 (https://github.com/unfgws/unfgws)" },
+        redirect: "follow",
+      });
+      if (!res.ok) {
+        console.log("cover: " + res.status + " for " + url);
+        continue;
+      }
+      const type = res.headers.get("content-type") || "";
+      if (!type.startsWith("image/")) {
+        console.log("cover: skipped non-image response (" + type + ") from " + url);
+        continue;
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (!buf.length) continue;
+      console.log("cover: " + type + ", " + buf.length + " bytes from " + res.url);
+      return "data:" + type + ";base64," + buf.toString("base64");
+    } catch (err) {
+      console.log("cover: " + err.message + " for " + url);
+    }
+  }
+
+  console.log("cover: no artwork URL or usable MusicBrainz/Cover Art Archive mapping found");
+  return null;
 }
 function card({ status, title, artist, album, cover, live }) {
   // Geometry, in px, taken from the site's 26rem card.
