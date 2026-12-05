@@ -24,7 +24,6 @@ jobs:
         run: node scripts/nowplaying.mjs
 
       - name: Commit if changed
-        if: env.LASTFM_API_KEY != ''
         run: |
           if git diff --quiet -- assets/nowplaying.png; then
             echo "No change"
