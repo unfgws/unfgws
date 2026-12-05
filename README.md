@@ -4,10 +4,12 @@
 
 Well, hey 🐼
 
-I am Saurabh.
+ <a href="https://listenbrainz.org/user/unfgws">
+  <img src="assets/nowplaying.png?v=latest" alt="Latest track on ListenBrainz" width="416">
+</a>
 
-And I'm here just for fun. As long as I enjoy it, I build/create some stuff.
-or in a sense. I most of time need some organisation ,representation tool for my own work like blog publishing, library management ,media organisation etc So I need various tools for which sometimes I create sometime I use existing projects.
+
+I am Saurabh.
 
 Well, nah, I'm not a coder.Niether the vibecoder in sense wanting to create the same project everyone's into. 
 
@@ -19,10 +21,6 @@ Anyways other than these ,I have a lot of ideas/projects, so I use Cli agents to
 Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/misfit).
 
 [Website](https://unfgws.pages.dev) &nbsp;/&nbsp; [Find me elsewhere](https://addme-saurb.pages.dev) &nbsp;/&nbsp; [Fun](https://unfgws.github.io/Fun/) &nbsp;/&nbsp; [ListenBrainz](https://listenbrainz.org/user/unfgws)
-
-<a href="https://listenbrainz.org/user/unfgws">
-  <img src="assets/nowplaying.png" alt="Latest track on ListenBrainz" width="416">
-</a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="dark_mode.svg" />
