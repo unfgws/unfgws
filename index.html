@@ -4,13 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
-  <meta name="description" content="A small corner of the internet by Saurabh.">
+  <meta name="description" content="Saurabh's corner of the internet.">
   <title>unfgws — Saurabh</title>
   <style>
     :root {
       color-scheme: dark;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-        "Segoe UI", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
       background: #111111;
       color: #f5f5f7;
       font-synthesis: none;
@@ -28,63 +27,37 @@
     }
 
     main {
-      width: min(100% - 40px, 620px);
+      width: min(100% - 40px, 669px);
       margin: 0 auto;
-      padding: 76px 0 48px;
+      padding: 56px 0 64px;
     }
 
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 22px;
-      border-bottom: 1px solid #303033;
-    }
-
-    .wordmark {
-      color: #f5f5f7;
-      font-size: 17px;
-      font-weight: 650;
-      letter-spacing: -0.45px;
-      text-decoration: none;
-    }
-
-    .eyebrow {
-      color: #8e8e93;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 1.1px;
-      text-transform: uppercase;
+    .signature {
+      display: block;
+      width: 100%;
+      height: auto;
     }
 
     .intro {
-      padding: 64px 0 42px;
-    }
-
-    h1 {
-      margin: 0 0 18px;
-      font-size: clamp(38px, 8vw, 52px);
-      line-height: 1.05;
-      font-weight: 650;
-      letter-spacing: -2.2px;
+      padding: 34px 0 30px;
     }
 
     .intro p {
-      max-width: 490px;
+      max-width: 520px;
       margin: 0;
       color: #a1a1a6;
-      font-size: 16px;
+      font-size: 15px;
       line-height: 1.7;
     }
 
-    section { margin-top: 38px; }
+    section { margin-top: 34px; }
 
     h2 {
-      margin: 0 0 13px;
+      margin: 0 0 12px;
       color: #8e8e93;
       font-size: 11px;
       font-weight: 600;
-      letter-spacing: 1.1px;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
 
@@ -93,102 +66,76 @@
     }
 
     .links a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 53px;
+      display: block;
+      padding: 16px 0;
       border-bottom: 1px solid #303033;
       color: #f5f5f7;
       font-size: 15px;
       text-decoration: none;
-      transition: color 140ms ease;
     }
 
     .links a:hover { color: #a1a1a6; }
-
-    .arrow {
-      color: #8e8e93;
-      font-size: 17px;
-    }
 
     .music {
       display: block;
       width: min(100%, 416px);
       height: auto;
-      border-radius: 10px;
+      border-radius: 8px;
     }
 
-    .music-link {
-      display: inline-block;
-      text-decoration: none;
-    }
+    .music-link { display: inline-block; }
 
-    footer {
-      margin-top: 68px;
-      padding-top: 19px;
-      border-top: 1px solid #303033;
-      color: #8e8e93;
-      font-size: 12px;
-      line-height: 1.6;
+    .github-status {
+      display: block;
+      width: 100%;
+      height: auto;
     }
 
     @media (max-width: 520px) {
-      main { padding-top: 42px; }
-      .intro { padding-top: 52px; }
+      main { padding-top: 28px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
-      }
+      .signature { animation: none; }
     }
   </style>
 </head>
 <body>
   <main>
-    <header>
-      <a class="wordmark" href="./">unfgws.</a>
-      <span class="eyebrow">Personal space</span>
-    </header>
+    <img class="signature" src="./assets/header.svg" alt="Saurabh — SИBH — unfgws">
 
     <div class="intro">
-      <h1>Well, hey.</h1>
       <p>
         I'm Saurabh. I like learning how things work, exploring ideas,
         and making little tools for things I need. Most of the time,
-        I just figure things out along the way.
+        I figure things out along the way.
       </p>
     </div>
 
-    <section aria-labelledby="elsewhere-heading">
-      <h2 id="elsewhere-heading">Around the internet</h2>
+    <section aria-labelledby="links-heading">
+      <h2 id="links-heading">Links</h2>
       <nav class="links" aria-label="Links">
-        <a href="https://unfgws.pages.dev">
-          <span>Website</span><span class="arrow" aria-hidden="true">↗</span>
-        </a>
-        <a href="https://addme-saurb.pages.dev">
-          <span>Find me elsewhere</span><span class="arrow" aria-hidden="true">↗</span>
-        </a>
-        <a href="./Fun/">
-          <span>Fun</span><span class="arrow" aria-hidden="true">↗</span>
-        </a>
-        <a href="https://github.com/unfgws">
-          <span>GitHub</span><span class="arrow" aria-hidden="true">↗</span>
-        </a>
+        <a href="https://unfgws.pages.dev">Website</a>
+        <a href="https://addme-saurb.pages.dev">Find me elsewhere</a>
+        <a href="./Fun/">Fun</a>
+        <a href="https://github.com/unfgws">GitHub</a>
       </nav>
     </section>
 
     <section aria-labelledby="listening-heading">
       <h2 id="listening-heading">Recently listening</h2>
-      <a class="music-link" href="https://listenbrainz.org/user/unfgws" aria-label="Open ListenBrainz profile">
+      <a class="music-link" href="https://listenbrainz.org/user/unfgws" aria-label="ListenBrainz profile">
         <img class="music" src="./assets/nowplaying.png" alt="Latest track on ListenBrainz">
       </a>
     </section>
 
-    <footer>
-      Learning · Progress · Maintain
-    </footer>
+    <section aria-label="GitHub profile status">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="./dark_mode.svg">
+        <source media="(prefers-color-scheme: light)" srcset="./light_mode.svg">
+        <img class="github-status" src="./dark_mode.svg" alt="GitHub profile status for unfgws">
+      </picture>
+    </section>
   </main>
 </body>
 </html>
