@@ -1,16 +1,15 @@
-// Builds the Last.fm card as build/nowplaying.svg, then renders it to
+// Builds the ListenBrainz card as build/nowplaying.svg, then renders it to
 // assets/nowplaying.png with headless Chrome. The PNG is what the README shows:
 // GitHub serves repo SVGs with a policy that blocks the embedded cover and font.
 // Layout follows the listening card on the personal site home page.
 //
-// Env: LASTFM_API_KEY (required), LASTFM_USER (default "unfgws"), CHROME (browser path).
+// Env: LISTENBRAINZ_USER (default "unfgws"), CHROME (browser path).
 // Offline testing: FIXTURE (saved API response), FIXTURE_COVER (local image file).
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const user = process.env.LASTFM_USER || "unfgws";
-const key = process.env.LASTFM_API_KEY;
+const user = process.env.LISTENBRAINZ_USER || "unfgws";
 const svgOut = fileURLToPath(new URL("../build/nowplaying.svg", import.meta.url));
 const pngOut = fileURLToPath(new URL("../assets/nowplaying.png", import.meta.url));
 const PLACEHOLDER = "2a96cbd8b46e442fc41c2b86b821562f"; // Last.fm's "no art" image
@@ -40,50 +39,42 @@ function fit(s, size, kind, max) {
 
 async function latest() {
   if (process.env.FIXTURE) return JSON.parse(await readFile(process.env.FIXTURE, "utf8"));
-  if (!key) throw new Error("LASTFM_API_KEY is not set");
-  const q = new URLSearchParams({
-    method: "user.getrecenttracks",
-    user,
-    api_key: key,
-    format: "json",
-    limit: "1",
-  });
-  const res = await fetch(`https://ws.audioscrobbler.com/2.0/?${q}`);
-  if (!res.ok) throw new Error(`Last.fm responded ${res.status}`);
+  const headers = { "User-Agent": "unfgws-github-profile-card/2.0 (https://github.com/unfgws/unfgws)", Accept: "application/json" };
+  const root = "https://api.listenbrainz.org/1/user/" + encodeURIComponent(user);
+  const nowRes = await fetch(root + "/playing-now", { headers });
+  if (nowRes.ok) {
+    const nowData = await nowRes.json();
+    const nowTrack = nowData?.payload?.listens?.[0];
+    if (nowTrack) return { track: nowTrack, playing_now: true };
+  } else if (nowRes.status !== 404) {
+    throw new Error("ListenBrainz playing-now responded " + nowRes.status);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  const res = await fetch(root + "/listens?count=1", { headers });
+  if (!res.ok) throw new Error("ListenBrainz responded " + res.status);
   const data = await res.json();
-  if (data.error) throw new Error(`Last.fm error ${data.error}: ${data.message}`);
-  return data;
+  return { track: data?.payload?.listens?.[0] || null, playing_now: false };
 }
 
-// Same pick as the site: the largest image Last.fm offers. No size cap.
 async function coverData(track) {
   if (process.env.FIXTURE_COVER) {
     const buf = await readFile(process.env.FIXTURE_COVER);
-    return `data:image/png;base64,${buf.toString("base64")}`;
+    return "data:image/png;base64," + buf.toString("base64");
   }
-  const img = [...(track.image || [])]
-    .reverse()
-    .find((i) => i["#text"] && !i["#text"].includes(PLACEHOLDER));
-  if (!img) {
-    console.log("cover: Last.fm has no artwork for this track");
-    return null;
-  }
+  const mapping = track?.track_metadata?.mbid_mapping;
+  const release = mapping?.caa_release_mbid;
+  const imageId = mapping?.caa_id;
+  if (!release) return null;
+  const url = imageId ? "https://coverartarchive.org/release/" + release + "/" + imageId + "-250.jpg" : "https://coverartarchive.org/release/" + release + "/front-250";
   try {
-    const res = await fetch(img["#text"]);
-    if (!res.ok) {
-      console.log(`cover: download failed (${res.status}) ${img["#text"]}`);
-      return null;
-    }
+    const res = await fetch(url, { headers: { "User-Agent": "unfgws-github-profile-card/2.0 (https://github.com/unfgws/unfgws)" } });
+    if (!res.ok) { console.log("cover: Cover Art Archive responded " + res.status); return null; }
     const type = res.headers.get("content-type") || "image/jpeg";
     const buf = Buffer.from(await res.arrayBuffer());
-    console.log(`cover: ${type}, ${buf.length} bytes`);
-    return `data:${type};base64,${buf.toString("base64")}`;
-  } catch (err) {
-    console.log(`cover: ${err.message}`);
-    return null;
-  }
+    console.log("cover: " + type + ", " + buf.length + " bytes");
+    return "data:" + type + ";base64," + buf.toString("base64");
+  } catch (err) { console.log("cover: " + err.message); return null; }
 }
-
 function card({ status, title, artist, album, cover, live }) {
   // Geometry, in px, taken from the site's 26rem card.
   const W = 416;
@@ -165,7 +156,7 @@ ${cover ? `<image id="art" width="300" height="300" href="${cover}"/>` : ""}
 <rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="16.4" fill="#e4e6e8"/>
 ${bars}
 <text class="s" x="54.2" y="39.4" dominant-baseline="central">${esc(status)}</text>
-<text class="l" x="${W - 25}" y="39.4" text-anchor="end" dominant-baseline="central">Last.fm</text>
+<text class="l" x="${W - 25}" y="39.4" text-anchor="end" dominant-baseline="central">ListenBrainz</text>
 <g clip-path="url(#box)">
 ${cover ? `<use href="#art" opacity=".85" filter="url(#blur)" transform="translate(${(cx - glowSize / 2).toFixed(1)} ${(cy - glowSize / 2).toFixed(1)}) scale(${glowScale.toFixed(3)})"/>` : ""}
 <rect x="${artX}" y="${artY}" width="${artSize}" height="${artSize}" rx="12" fill="#eaecf0" filter="url(#s1)"/>
@@ -180,19 +171,19 @@ ${chipSvg}
 }
 
 const data = await latest();
-const raw = data?.recenttracks?.track;
-const track = Array.isArray(raw) ? raw[0] : raw;
+const track = data?.track;
+const metadata = track?.track_metadata;
+const live = data?.playing_now === true;
 
 let svg;
-if (!track) {
-  svg = card({ status: "LAST.FM", title: "Nothing played yet", artist: user, album: "", cover: null, live: false });
+if (!metadata) {
+  svg = card({ status: "LISTENBRAINZ", title: "No listens found yet", artist: user, album: "", cover: null, live: false });
 } else {
-  const live = track["@attr"]?.nowplaying === "true";
   svg = card({
     status: live ? "CURRENTLY LISTENING" : "LAST PLAYED",
-    title: track.name || "Unknown track",
-    artist: track.artist?.["#text"] || track.artist?.name || "Unknown artist",
-    album: track.album?.["#text"] || "",
+    title: metadata.track_name || "Unknown track",
+    artist: metadata.artist_name || "Unknown artist",
+    album: metadata.release_name || "",
     cover: await coverData(track),
     live,
   });
