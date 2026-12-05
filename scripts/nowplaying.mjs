@@ -246,6 +246,7 @@ ${chipSvg}
 const data = await latest();
 const track = data?.track;
 const metadata = track?.track_metadata;
+if (metadata) console.log("track:", metadata.track_name || "Unknown track", "—", metadata.artist_name || "Unknown artist");
 const live = data?.playing_now === true;
 
 let svg;
