@@ -16,12 +16,11 @@ jobs:
   update:
     runs-on: ubuntu-latest
     env:
-      LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+      LISTENBRAINZ_USER: unfgws
     steps:
       - uses: actions/checkout@v4
 
       - name: Build card
-        if: env.LASTFM_API_KEY != ''
         run: node scripts/nowplaying.mjs
 
       - name: Commit if changed
