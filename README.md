@@ -18,10 +18,10 @@ Anyways other than these ,I have a lot of ideas/projects, so I use Cli agents to
 
 Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/misfit).
 
-[Website](https://unfgws.pages.dev) &nbsp;/&nbsp; [Find me elsewhere](https://addme-saurb.pages.dev) &nbsp;/&nbsp; [Fun](https://unfgws.github.io/Fun/) &nbsp;/&nbsp; [Last.fm](https://www.last.fm/user/unfgws)
+[Website](https://unfgws.pages.dev) &nbsp;/&nbsp; [Find me elsewhere](https://addme-saurb.pages.dev) &nbsp;/&nbsp; [Fun](https://unfgws.github.io/Fun/) &nbsp;/&nbsp; [ListenBrainz](https://listenbrainz.org/user/unfgws)
 
-<a href="https://www.last.fm/user/unfgws">
-  <img src="assets/nowplaying.png" alt="Latest track on Last.fm" width="416">
+<a href="https://listenbrainz.org/user/unfgws">
+  <img src="assets/nowplaying.png" alt="Latest track on ListenBrainz" width="416">
 </a>
 
 <picture>
