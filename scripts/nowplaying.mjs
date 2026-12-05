@@ -12,7 +12,6 @@ import { fileURLToPath } from "node:url";
 const user = process.env.LISTENBRAINZ_USER || "unfgws";
 const svgOut = fileURLToPath(new URL("../build/nowplaying.svg", import.meta.url));
 const pngOut = fileURLToPath(new URL("../assets/nowplaying.png", import.meta.url));
-const PLACEHOLDER = "2a96cbd8b46e442fc41c2b86b821562f"; // Last.fm's "no art" image
 
 const widths = JSON.parse(await readFile(new URL("./inter-widths.json", import.meta.url), "utf8"));
 const fontB64 = (await readFile(new URL("./fonts/inter-latin.woff2", import.meta.url))).toString("base64");
