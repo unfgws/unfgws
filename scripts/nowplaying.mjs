@@ -94,6 +94,7 @@ async function coverData(track) {
   const artist = metadata.artist_name || "";
   const album = metadata.release_name || "";
   const title = metadata.track_name || "";
+  const norm = (value) => String(value || "").normalize("NFKC").trim().toLocaleLowerCase();
 
   const release = mapping.caa_release_mbid || mapping.release_mbid ||
     info.caa_release_mbid || info.release_mbid;
