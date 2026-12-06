@@ -21,7 +21,7 @@ so I search up for them or try to create one.
 
 Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/misfit).
 
-[Website](https://unfgws.pages.dev) &nbsp;/&nbsp; [Find me elsewhere](https://addme-saurb.pages.dev) &nbsp;/&nbsp; [Fun](https://unfgws.github.io/Fun/) &nbsp;/&nbsp; [ListenBrainz](https://listenbrainz.org/user/unfgws)
+[Website](https://unfgws.pages.dev) &nbsp;/&nbsp; [Find me elsewhere](https://addme-saurb.pages.dev) &nbsp;/&nbsp; [ListenBrainz](https://listenbrainz.org/user/unfgws)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="dark_mode.svg" />
@@ -34,4 +34,10 @@ I'm always happy to connect with people and learn new stuff.
 
 Anyways , Thank you for reading/interacting.
 
+---
 
+### Suggestions/Comments 
+
+Have a question, suggestion, feedback, or just want to say hello?
+
+[Start a discussion](https://github.com/unfgws/unfgws/discussions/1)
