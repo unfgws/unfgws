@@ -91,40 +91,87 @@ async function coverData(track) {
   const metadata = track?.track_metadata || {};
   const mapping = metadata.mbid_mapping || {};
   const info = metadata.additional_info || {};
+  const artist = metadata.artist_name || "";
+  const album = metadata.release_name || "";
+  const title = metadata.track_name || "";
 
-  // ListenBrainz's resolved mapping is the preferred source. Some listens
-  // only carry a release MBID, so use it as a CAA fallback as well.
   const release = mapping.caa_release_mbid || mapping.release_mbid ||
     info.caa_release_mbid || info.release_mbid;
   const imageId = mapping.caa_id || info.caa_id;
+  const releaseGroup = mapping.release_group_mbid || info.release_group_mbid;
   const candidates = [];
 
-  // Some clients submit a direct artwork URL. Accept only ordinary image URLs.
+  // Submitted artwork URLs first.
   for (const value of [
-    info.artwork_url, info.cover_art_url, info.album_art_url,
+    info.artwork_url, info.cover_art_url, info.album_art_url, info.image_url,
     mapping.artwork_url, mapping.cover_art_url,
   ]) {
     if (typeof value === "string" && /^https:\/\//i.test(value)) candidates.push(value);
   }
 
+  // Try the mapped CAA image, then the release's front cover at both sizes.
   if (release) {
+    if (imageId) {
+      candidates.push(
+        "https://coverartarchive.org/release/" + encodeURIComponent(release) +
+        "/" + encodeURIComponent(imageId) + "-500.jpg"
+      );
+    }
     candidates.push(
-      imageId
-        ? "https://coverartarchive.org/release/" + encodeURIComponent(release) + "/" + encodeURIComponent(imageId) + "-250.jpg"
-        : "https://coverartarchive.org/release/" + encodeURIComponent(release) + "/front-250",
+      "https://coverartarchive.org/release/" + encodeURIComponent(release) + "/front-500",
+      "https://coverartarchive.org/release/" + encodeURIComponent(release) + "/front-250"
     );
   }
 
-  // Last fallback: use the release-group CAA mapping when available.
-  const releaseGroup = mapping.release_group_mbid || info.release_group_mbid;
+  // Then try release-group artwork.
   if (releaseGroup) {
-    candidates.push("https://coverartarchive.org/release-group/" + encodeURIComponent(releaseGroup) + "/front-250");
+    candidates.push(
+      "https://coverartarchive.org/release-group/" + encodeURIComponent(releaseGroup) + "/front-500",
+      "https://coverartarchive.org/release-group/" + encodeURIComponent(releaseGroup) + "/front-250"
+    );
   }
 
-  for (const url of candidates) {
+  // Last source: Apple/iTunes catalogue, checking exact album and track matches first.
+  const searches = [
+    ...(album ? [{ term: artist + " " + album, entity: "album", match: album }] : []),
+    { term: artist + " " + title, entity: "song", match: title },
+  ];
+  for (const search of searches) {
+    try {
+      const endpoint = "https://itunes.apple.com/search?limit=12&entity=" +
+        search.entity + "&term=" + encodeURIComponent(search.term);
+      const response = await fetch(endpoint, {
+        headers: { "User-Agent": "unfgws-github-profile-card/2.2" },
+      });
+      if (!response.ok) {
+        console.log("iTunes artwork search: HTTP " + response.status);
+        continue;
+      }
+      const results = (await response.json()).results || [];
+      const exact = results.filter((item) =>
+        norm(item.artistName) === norm(artist) &&
+        norm(search.entity === "album" ? item.collectionName : item.trackName) === norm(search.match)
+      );
+      const sameArtist = results.filter((item) =>
+        norm(item.artistName) === norm(artist) && !exact.includes(item)
+      );
+      for (const item of [...exact, ...sameArtist]) {
+        if (item.artworkUrl100) {
+          candidates.push(item.artworkUrl100.replace(/\\d+x\\d+bb\\./, "600x600bb."));
+        }
+      }
+    } catch (err) {
+      console.log("iTunes artwork search:", err.message);
+    }
+  }
+
+  // Static PNGs cannot run browser onerror handlers. This is the equivalent:
+  // fetch each candidate in order and use the first real image response.
+  const uniqueCandidates = [...new Set(candidates)];
+  for (const url of uniqueCandidates) {
     try {
       const res = await fetch(url, {
-        headers: { "User-Agent": "unfgws-github-profile-card/2.1 (https://github.com/unfgws/unfgws)" },
+        headers: { "User-Agent": "unfgws-github-profile-card/2.2 (https://github.com/unfgws/unfgws)" },
         redirect: "follow",
       });
       if (!res.ok) {
@@ -145,7 +192,7 @@ async function coverData(track) {
     }
   }
 
-  console.log("cover: no artwork URL or usable MusicBrainz/Cover Art Archive mapping found");
+  console.log("cover: no usable artwork candidate found");
   return null;
 }
 function card({ status, title, artist, album, cover, live }) {
