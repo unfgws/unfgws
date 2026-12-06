@@ -2,8 +2,15 @@ name: now-playing
 
 on:
   schedule:
+    # Every 30 minutes (UTC). GitHub may still queue scheduled runs.
     - cron: "17,47 * * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/nowplaying.mjs"
+      - ".github/workflows/nowplaying.yml"
 
 permissions:
   contents: write
