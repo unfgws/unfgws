@@ -11,11 +11,12 @@ Well, hey 🐼
 
 I am Saurabh.
 
-Well, nah, I'm not a coder.Niether the vibecoder in sense wanting to create the same project everyone's into. 
 
-Rather what I need  like I wanted alot of music organisation tools for my music library,  then I wanted a simple addme page  etc etc , basically learn it one the go when I need stuff.
 
-Anyways other than these ,I have a lot of ideas/projects, so I use Cli agents to help me out with code part while I deal with ideas/references ,I wrote about it on my addme website blog.  
+I am here well ,coz I need tool/projects i be needing for myself or such. 
+
+so I search up for them or try to create one.
+
 
 
 Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/misfit).
@@ -28,4 +29,9 @@ Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/m
   <img alt="unfgws GitHub profile as ASCII" src="dark_mode.svg" width="100%" />
 </picture>
 
+
 I'm always happy to connect with people and learn new stuff.
+
+Anyways , Thank you for reading/interacting.
+
+
