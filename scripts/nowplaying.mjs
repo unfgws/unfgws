@@ -157,7 +157,7 @@ async function coverData(track) {
       );
       for (const item of [...exact, ...sameArtist]) {
         if (item.artworkUrl100) {
-          candidates.push(item.artworkUrl100.replace(/\\d+x\\d+bb\\./, "600x600bb."));
+          candidates.push(item.artworkUrl100.replace(/\d+x\d+bb\./, "600x600bb."));
         }
       }
     } catch (err) {
