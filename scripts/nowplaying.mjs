@@ -36,6 +36,24 @@ function fit(s, size, kind, max) {
   return t.trimEnd() + "…";
 }
 
+async function fetchWithRetry(url, options, label) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      if (attempt < 3 && (response.status === 429 || response.status >= 500)) {
+        console.warn(label + ": HTTP " + response.status + ", retrying (" + attempt + "/3)");
+      } else {
+        return response;
+      }
+    } catch (error) {
+      if (attempt === 3) throw error;
+      console.warn(label + ": " + error.message + ", retrying (" + attempt + "/3)");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (attempt - 1)));
+  }
+  throw new Error(label + ": request failed after 3 attempts");
+}
+
 async function latest() {
   if (process.env.FIXTURE) return JSON.parse(await readFile(process.env.FIXTURE, "utf8"));
 
@@ -44,7 +62,7 @@ async function latest() {
     Accept: "application/json",
   };
   const root = "https://api.listenbrainz.org/1/user/" + encodeURIComponent(user);
-  const nowRes = await fetch(root + "/playing-now", { headers });
+  const nowRes = await fetchWithRetry(root + "/playing-now", { headers }, "ListenBrainz playing-now");
   let playing = null;
   if (nowRes.ok) {
     const nowData = await nowRes.json();
@@ -57,7 +75,7 @@ async function latest() {
   // enrichment. Recent listens do, so find the same recording and borrow its
   // resolved mapping for artwork.
   await new Promise((resolve) => setTimeout(resolve, 1100));
-  const res = await fetch(root + "/listens?count=10", { headers });
+  const res = await fetchWithRetry(root + "/listens?count=10", { headers }, "ListenBrainz listens");
   if (!res.ok) throw new Error("ListenBrainz listens responded " + res.status);
   const data = await res.json();
   const listens = data?.payload?.listens || [];
@@ -291,23 +309,34 @@ ${chipSvg}
 `;
 }
 
-const data = await latest();
+let data;
+try {
+  data = await latest();
+} catch (error) {
+  try {
+    await readFile(pngOut);
+    console.warn("ListenBrainz unavailable; keeping the existing card unchanged:", error.message);
+    process.exit(0);
+  } catch (fileError) {
+    if (fileError.code !== "ENOENT") throw fileError;
+    throw error;
+  }
+}
 const track = data?.track;
 const metadata = track?.track_metadata;
 if (metadata) console.log("track:", metadata.track_name || "Unknown track", "—", metadata.artist_name || "Unknown artist");
-const live = data?.playing_now === true;
 
 let svg;
 if (!metadata) {
   svg = card({ status: "LISTENBRAINZ", title: "No listens found yet", artist: user, album: "", cover: null, live: false });
 } else {
   svg = card({
-    status: live ? "CURRENTLY LISTENING" : "LAST PLAYED",
+    status: "LATEST TRACK",
     title: metadata.track_name || "Unknown track",
     artist: metadata.artist_name || "Unknown artist",
     album: metadata.release_name || "",
     cover: await coverData(track),
-    live,
+    live: false,
   });
 }
 
