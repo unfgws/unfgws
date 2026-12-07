@@ -37,7 +37,7 @@ jobs:
             exit 0
           fi
           # Keep a dated copy, using the same India-time structure as the SVG archive.
-          SNAPSHOT_DIR="history/$(TZ=Asia/Kolkata date +'%Y/%m/%d/%H-%M-%S')"
+          SNAPSHOT_DIR="history/nowplaying/$(TZ=Asia/Kolkata date +'%Y/%m/%d/%H-%M-%S')"
           mkdir -p "$SNAPSHOT_DIR"
           cp assets/nowplaying.png "$SNAPSHOT_DIR/nowplaying.png"
 
