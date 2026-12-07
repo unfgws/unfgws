@@ -36,11 +36,16 @@ jobs:
             echo "No image change"
             exit 0
           fi
+          # Keep a dated copy, using the same India-time structure as the SVG archive.
+          SNAPSHOT_DIR="history/$(TZ=Asia/Kolkata date +'%Y/%m/%d/%H-%M-%S')"
+          mkdir -p "$SNAPSHOT_DIR"
+          cp assets/nowplaying.png "$SNAPSHOT_DIR/nowplaying.png"
+
           # Give GitHub's image proxy a fresh URL whenever the PNG changes.
           sed -i "s|src=\"assets/nowplaying.png[^\"]*\"|src=\"assets/nowplaying.png?v=${GITHUB_RUN_ID}\"|" README.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/nowplaying.png README.md
+          git add assets/nowplaying.png README.md "$SNAPSHOT_DIR/nowplaying.png"
           git commit -m "Update now playing"
           for attempt in 1 2 3; do
             git pull --rebase -X theirs origin main && git push && exit 0
