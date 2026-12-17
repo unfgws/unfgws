@@ -5,7 +5,7 @@
 Well, hey 🐼
 
  <a href="https://listenbrainz.org/user/unfgws">
-  <img src="assets/nowplaying.png?v=50033193471" alt="Latest track on ListenBrainz" width="416">
+  <img src="assets/nowplaying.png?v=50107495345" alt="Latest track on ListenBrainz" width="416">
 </a>
 
 
