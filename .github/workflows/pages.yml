@@ -1,4 +1,4 @@
-name: Deploy GitHub Pages
+name: Deploy redirect stub
 
 on:
   push:
@@ -6,13 +6,7 @@ on:
       - main
     paths:
       - "index.html"
-      - "dark_mode.svg"
-      - "light_mode.svg"
-      - "assets/header.svg"
       - ".github/workflows/pages.yml"
-  schedule:
-    # Daily at 06:35 UTC (after refresh-card.yml at 06:17 UTC) so dark_mode.svg stays current.
-    - cron: "35 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -33,11 +27,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Stage public site files only
+      - name: Stage redirect stub only
         run: |
-          mkdir -p _site/assets
-          cp index.html dark_mode.svg light_mode.svg _site/
-          cp assets/header.svg _site/assets/
+          mkdir -p _site
+          cp index.html _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:
