@@ -4,22 +4,13 @@
 
 Well, hey 🐼
 
- <a href="https://listenbrainz.org/user/unfgws">
-  <img src="assets/nowplaying.png?v=52433145731" alt="Latest track on ListenBrainz" width="416">
+<a href="https://listenbrainz.org/user/unfgws">
+  <img src="assets/nowplaying.webp?v=1" alt="Latest track on ListenBrainz" width="416">
 </a>
 
+I'm Saurabh. I mostly build tools and little projects I need for myself — searching for what exists first, or trying to make one when it doesn't.
 
-I am Saurabh.
-
-
-
-I am here well ,coz I need tool/projects i be needing for myself or such. 
-
-so I search up for them or try to create one.
-
-
-
-Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/misfit).
+Lately I've been working on [Addme](https://addme-saurb.pages.dev/misfit), plus a couple of music projects: [sPod](https://unfgws.github.io/spod/) and my [Last.fm archive](https://unfgws.github.io/lastfm/).
 
 [Website](https://unfgws.pages.dev) &nbsp;/&nbsp; [Find me elsewhere](https://addme-saurb.pages.dev) &nbsp;/&nbsp; [ListenBrainz](https://listenbrainz.org/user/unfgws)
 
@@ -29,15 +20,10 @@ Lately, I have been working on my Addme project (https://addme-saurb.pages.dev/m
   <img alt="unfgws GitHub profile as ASCII" src="dark_mode.svg" width="100%" />
 </picture>
 
-
-I'm always happy to connect with people and learn new stuff.
-
-Anyways , Thank you for reading/interacting.
+Always happy to connect and learn new stuff. Thanks for stopping by.
 
 ---
 
-### Suggestions/Comments 
+### Suggestions / Comments
 
-Have a question, suggestion, feedback, or just want to say hello?
-
-[Start a discussion](https://github.com/unfgws/unfgws/discussions/1)
+Have a question, suggestion, feedback, or just want to say hello? [Start a discussion](https://github.com/unfgws/unfgws/discussions/1).

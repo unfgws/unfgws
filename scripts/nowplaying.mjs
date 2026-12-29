@@ -1,5 +1,7 @@
-// Builds the ListenBrainz card as build/nowplaying.svg, then renders it to
-// assets/nowplaying.png with headless Chrome. The PNG is what the README shows:
+// Builds the ListenBrainz card as build/nowplaying.svg, renders it to
+// build/nowplaying.png, and encodes it as assets/nowplaying.webp with headless
+// Chrome. Also writes build/nowplaying.json so CI can append lightweight track
+// history to history/nowplaying.jsonl instead of archiving image binaries.
 // GitHub serves repo SVGs with a policy that blocks the embedded cover and font.
 // Layout follows the listening card on the personal site home page.
 //
@@ -11,7 +13,10 @@ import { fileURLToPath } from "node:url";
 
 const user = process.env.LISTENBRAINZ_USER || "unfgws";
 const svgOut = fileURLToPath(new URL("../build/nowplaying.svg", import.meta.url));
-const pngOut = fileURLToPath(new URL("../assets/nowplaying.png", import.meta.url));
+const pngOut = fileURLToPath(new URL("../build/nowplaying.png", import.meta.url));
+const webpOut = fileURLToPath(new URL("../assets/nowplaying.webp", import.meta.url));
+const metaOut = fileURLToPath(new URL("../build/nowplaying.json", import.meta.url));
+const webpHtmlOut = fileURLToPath(new URL("../build/encode-webp.html", import.meta.url));
 
 const widths = JSON.parse(await readFile(new URL("./inter-widths.json", import.meta.url), "utf8"));
 const fontB64 = (await readFile(new URL("./fonts/inter-latin.woff2", import.meta.url))).toString("base64");
@@ -58,7 +63,7 @@ async function latest() {
   if (process.env.FIXTURE) return JSON.parse(await readFile(process.env.FIXTURE, "utf8"));
 
   const headers = {
-    "User-Agent": "unfgws-github-profile-card/2.1 (https://github.com/unfgws/unfgws)",
+    "User-Agent": "unfgws-github-profile-card/2.2 (https://github.com/unfgws/unfgws)",
     Accept: "application/json",
   };
   const root = "https://api.listenbrainz.org/1/user/" + encodeURIComponent(user);
@@ -314,7 +319,7 @@ try {
   data = await latest();
 } catch (error) {
   try {
-    await readFile(pngOut);
+    await readFile(webpOut);
     console.warn("ListenBrainz unavailable; keeping the existing card unchanged:", error.message);
     process.exit(0);
   } catch (fileError) {
@@ -324,18 +329,22 @@ try {
 }
 const track = data?.track;
 const metadata = track?.track_metadata;
-if (metadata) console.log("track:", metadata.track_name || "Unknown track", "—", metadata.artist_name || "Unknown artist");
+const trackName = metadata?.track_name || "Unknown track";
+const artistName = metadata?.artist_name || "Unknown artist";
+const albumName = metadata?.release_name || "";
+if (metadata) console.log("track:", trackName, "—", artistName);
 
+const cover = metadata ? await coverData(track) : null;
 let svg;
 if (!metadata) {
   svg = card({ status: "LISTENBRAINZ", title: "No listens found yet", artist: user, album: "", cover: null, live: false });
 } else {
   svg = card({
     status: "LATEST TRACK",
-    title: metadata.track_name || "Unknown track",
-    artist: metadata.artist_name || "Unknown artist",
-    album: metadata.release_name || "",
-    cover: await coverData(track),
+    title: trackName,
+    artist: artistName,
+    album: albumName,
+    cover,
     live: false,
   });
 }
@@ -361,4 +370,56 @@ execFileSync(
   ],
   { stdio: "ignore" },
 );
-console.log("wrote", pngOut);
+
+// Encode the 2x PNG screenshot to lossy WebP with alpha via Chrome's canvas API
+// so CI needs no extra apt/npm image dependencies.
+const pngB64 = (await readFile(pngOut)).toString("base64");
+const encoderHtml = `<!doctype html><meta charset="utf-8"><script>
+const img = new Image();
+img.onload = () => {
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  c.getContext("2d").drawImage(img, 0, 0);
+  const el = document.createElement("pre");
+  el.textContent = c.toDataURL("image/webp", 0.86);
+  document.body.appendChild(el);
+};
+img.src = "data:image/png;base64,${pngB64}";
+</script><body></body>`;
+await writeFile(webpHtmlOut, encoderHtml);
+const dom = execFileSync(
+  chrome,
+  [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--virtual-time-budget=3000",
+    "--dump-dom",
+    `file://${webpHtmlOut}`,
+  ],
+  { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 10 * 1024 * 1024 },
+);
+const webpMatch = dom.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
+if (!webpMatch) throw new Error("Failed to encode WebP via headless Chrome");
+const webpBuf = Buffer.from(webpMatch[1], "base64");
+await writeFile(webpOut, webpBuf);
+
+await writeFile(
+  metaOut,
+  JSON.stringify(
+    {
+      track: metadata ? trackName : null,
+      artist: metadata ? artistName : null,
+      album: metadata ? albumName : null,
+      playing_now: Boolean(data?.playing_now),
+      listened_at: typeof track?.listened_at === "number" ? track.listened_at : null,
+      has_cover: Boolean(cover),
+      updated_at: new Date().toISOString(),
+    },
+    null,
+    2,
+  ) + "\n",
+);
+
+console.log(`wrote ${webpOut} (${webpBuf.length} bytes) and ${metaOut}`);
