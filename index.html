@@ -56,7 +56,7 @@
     }
 
     .intro {
-      padding: 18px 0 30px;
+      padding: 14px 0 26px;
     }
 
     .intro p {
@@ -67,7 +67,7 @@
       line-height: 1.7;
     }
 
-    section { margin-top: 34px; }
+    section { margin-top: 36px; }
 
     h2 {
       margin: 0 0 12px;
@@ -84,20 +84,30 @@
 
     .links a {
       display: block;
-      padding: 16px 0;
+      padding: 15px 0;
       border-bottom: 1px solid #303033;
       color: #f5f5f7;
       font-size: 15px;
       text-decoration: none;
+      transition: color 0.15s ease;
     }
 
-    .links a:hover { color: #a1a1a6; }
+    .links a:hover,
+    .links a:focus-visible {
+      color: #a1a1a6;
+    }
+
+    .links a:focus-visible,
+    .music-link:focus-visible {
+      outline: 2px solid #8e8e93;
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
 
     .music {
       display: block;
       width: min(100%, 416px);
       height: auto;
-      border-radius: 8px;
     }
 
     .music-link { display: inline-block; }
@@ -110,10 +120,6 @@
 
     @media (max-width: 520px) {
       main { padding-top: 28px; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .signature { animation: none; }
     }
   </style>
 </head>
@@ -138,7 +144,9 @@
       <nav class="links" aria-label="Links">
         <a href="https://unfgws.pages.dev">Website</a>
         <a href="https://addme-saurb.pages.dev">Find me elsewhere</a>
-        <a href="./Fun/">Fun</a>
+        <a href="https://unfgws.github.io/spod/">sPod</a>
+        <a href="https://unfgws.github.io/lastfm/">Last.fm archive</a>
+        <a href="https://unfgws.github.io/Fun/">Fun</a>
         <a href="https://github.com/unfgws">GitHub</a>
       </nav>
     </section>
@@ -146,16 +154,18 @@
     <section aria-labelledby="listening-heading">
       <h2 id="listening-heading">Recently listening</h2>
       <a class="music-link" href="https://listenbrainz.org/user/unfgws" aria-label="ListenBrainz profile">
-        <img class="music" src="./assets/nowplaying.png" alt="Latest track on ListenBrainz">
+        <img
+          class="music"
+          src="https://raw.githubusercontent.com/unfgws/unfgws/main/assets/nowplaying.webp"
+          alt="Latest track on ListenBrainz"
+          width="416"
+          loading="lazy"
+        >
       </a>
     </section>
 
     <section aria-label="GitHub profile status">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./dark_mode.svg">
-        <source media="(prefers-color-scheme: light)" srcset="./light_mode.svg">
-        <img class="github-status" src="./dark_mode.svg" alt="GitHub profile status for unfgws">
-      </picture>
+      <img class="github-status" src="./dark_mode.svg" alt="GitHub profile status for unfgws">
     </section>
   </main>
 </body>

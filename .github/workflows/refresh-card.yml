@@ -11,7 +11,6 @@ on:
       - main
     paths:
       - ".github/workflows/refresh-card.yml"
-      - "README.md"
 
 permissions:
   contents: write
@@ -26,20 +25,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Download both themes
+      - name: Download both themes and archive only if changed
         env:
           HANDLE: unfgws
           GH_ASCII_URL: https://gh.crafter.run
         run: |
+          TMP_DARK="$(mktemp)"
+          TMP_LIGHT="$(mktemp)"
+          trap 'rm -f "$TMP_DARK" "$TMP_LIGHT"' EXIT
+
           curl -fsSL --retry 3 --retry-delay 5 \
             "$GH_ASCII_URL/$HANDLE?theme=dark" \
-            -o dark_mode.svg
+            -o "$TMP_DARK"
           curl -fsSL --retry 3 --retry-delay 5 \
             "$GH_ASCII_URL/$HANDLE?theme=light" \
-            -o light_mode.svg
+            -o "$TMP_LIGHT"
 
-      - name: Save a dated snapshot and commit
-        run: |
+          if cmp -s "$TMP_DARK" dark_mode.svg && cmp -s "$TMP_LIGHT" light_mode.svg; then
+            echo "Card unchanged — skipping snapshot and commit."
+            exit 0
+          fi
+
+          cp "$TMP_DARK" dark_mode.svg
+          cp "$TMP_LIGHT" light_mode.svg
+
           # Use India time so archive timestamps match the daily schedule.
           SNAPSHOT_DIR="history/$(TZ=Asia/Kolkata date +'%Y/%m/%d/%H-%M-%S')"
           mkdir -p "$SNAPSHOT_DIR"
@@ -48,9 +57,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dark_mode.svg light_mode.svg "$SNAPSHOT_DIR"
-          if git diff --cached --quiet; then
-            echo "Card and snapshot unchanged — nothing to commit."
-          else
-            git commit -m "chore: refresh gh-ascii card and archive snapshot"
-            git push
-          fi
+          git commit -m "chore: refresh gh-ascii card and archive snapshot"
+          git push

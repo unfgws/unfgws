@@ -30,23 +30,63 @@ jobs:
       - name: Build card
         run: node scripts/nowplaying.mjs
 
-      - name: Commit if changed
+      - name: Log track and commit if changed
         run: |
-          if git diff --quiet -- assets/nowplaying.png; then
-            echo "No image change"
+          if ! git diff --quiet -- assets/nowplaying.webp; then
+            # Give GitHub's image proxy a fresh URL whenever the WebP changes.
+            sed -i "s|src=\"assets/nowplaying\.webp[^\"]*\"|src=\"assets/nowplaying.webp?v=${GITHUB_RUN_ID}\"|" README.md
+          fi
+
+          # Append lightweight metadata instead of archiving full image binaries.
+          if [ -f build/nowplaying.json ]; then
+            node --input-type=module -e '
+              import { appendFile, mkdir, readFile } from "node:fs/promises";
+              const meta = JSON.parse(await readFile("build/nowplaying.json", "utf8"));
+              if (!meta.track) process.exit(0);
+              const logPath = "history/nowplaying.jsonl";
+              let last = null;
+              try {
+                const lines = (await readFile(logPath, "utf8")).trim().split("\n").filter(Boolean);
+                if (lines.length) last = JSON.parse(lines[lines.length - 1]);
+              } catch (err) {
+                if (err.code !== "ENOENT") throw err;
+              }
+              if (
+                last &&
+                last.track === meta.track &&
+                last.artist === meta.artist &&
+                (last.album || "") === (meta.album || "")
+              ) {
+                console.log("Track unchanged; skipping JSONL append");
+                process.exit(0);
+              }
+              await mkdir("history", { recursive: true });
+              const entry = {
+                timestamp: meta.updated_at,
+                track: meta.track,
+                artist: meta.artist,
+                album: meta.album || "",
+                listened_at: meta.listened_at,
+                has_cover: Boolean(meta.has_cover),
+              };
+              await appendFile(logPath, JSON.stringify(entry) + "\n");
+              console.log("Appended track to", logPath);
+            '
+          fi
+
+          git add assets/nowplaying.webp README.md
+          [ -f history/nowplaying.jsonl ] && git add history/nowplaying.jsonl
+
+          if git diff --cached --quiet; then
+            echo "No card or history change"
             exit 0
           fi
-          # Keep a dated copy, using the same India-time structure as the SVG archive.
-          SNAPSHOT_DIR="history/nowplaying/$(TZ=Asia/Kolkata date +'%Y/%m/%d/%H-%M-%S')"
-          mkdir -p "$SNAPSHOT_DIR"
-          cp assets/nowplaying.png "$SNAPSHOT_DIR/nowplaying.png"
 
-          # Give GitHub's image proxy a fresh URL whenever the PNG changes.
-          sed -i "s|src=\"assets/nowplaying.png[^\"]*\"|src=\"assets/nowplaying.png?v=${GITHUB_RUN_ID}\"|" README.md
+          # [skip ci] avoids triggering a full GitHub Pages rebuild on every track change.
+          # index.html loads nowplaying.webp directly from raw.githubusercontent.com.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/nowplaying.png README.md "$SNAPSHOT_DIR/nowplaying.png"
-          git commit -m "Update now playing"
+          git commit -m "Update now playing [skip ci]"
           for attempt in 1 2 3; do
             git pull --rebase -X theirs origin main && git push && exit 0
             echo "Push failed (attempt $attempt), retrying"
