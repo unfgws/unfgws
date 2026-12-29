@@ -58,4 +58,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dark_mode.svg light_mode.svg "$SNAPSHOT_DIR"
           git commit -m "chore: refresh gh-ascii card and archive snapshot"
-          git push
+          for attempt in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && exit 0
+            echo "Push failed (attempt $attempt), retrying"
+            sleep 5
+          done
+          exit 1
