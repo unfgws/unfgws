@@ -5,7 +5,7 @@
 Well, hey 🐼
 
 <a href="https://listenbrainz.org/user/unfgws">
-  <img src="assets/nowplaying.webp?v=52673556675" alt="Latest track on ListenBrainz" width="416">
+  <img src="assets/nowplaying.webp?v=52815979756" alt="Latest track on ListenBrainz" width="416">
 </a>
 
 I'm Saurabh. I mostly build tools and little projects I need for myself — searching for what exists first, or trying to make one when it doesn't.
